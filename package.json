@@ -3,6 +3,6 @@
   "version": "1.0.0",
   "private": true,
   "description": "Upload a design image + HTML (table layout). Get the same HTML styled to match the image. Only CSS is added; dynamic fields are never touched.",
-  "engines": { "node": "20.x" },
+  "engines": { "node": "26.x" },
   "dependencies": { "cheerio": "1.0.0" }
 }
