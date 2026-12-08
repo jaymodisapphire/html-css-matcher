@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Table CSS Matcher</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#EDF0F3;--panel:#FFFFFF;--ink:#14202B;--mute:#5B6B7A;--line:#C9D1D9;--accent:#1F4FD8;--ok:#14803C;--warn:#B45309;--bad:#B42318}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Schibsted Grotesk",system-ui,sans-serif}
+  header{padding:22px 28px 6px}
+  h1{margin:0;font-size:22px;font-weight:700;letter-spacing:-.01em}
+  header p{margin:4px 0 0;color:var(--mute);max-width:70ch}
+  main{display:grid;grid-template-columns:minmax(300px,380px) 1fr;gap:20px;padding:18px 28px 40px;align-items:start}
+  @media(max-width:900px){main{grid-template-columns:1fr}}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:16px}
+  .panel+.panel{margin-top:16px}
+  h2{margin:0 0 10px;font-size:14px;font-weight:700}
+  label.drop{display:block;border:1.5px dashed var(--line);border-radius:6px;padding:14px;text-align:center;color:var(--mute);cursor:pointer;background:#F8FAFB}
+  label.drop:hover,label.drop.on{border-color:var(--accent);color:var(--accent)}
+  label.drop img{max-width:100%;max-height:160px;display:block;margin:8px auto 0;border:1px solid var(--line)}
+  input[type=file]{display:none}
+  textarea,input[type=number],input[type=text]{width:100%;border:1px solid var(--line);border-radius:5px;padding:8px 10px;font:13px "JetBrains Mono",monospace;background:#fff;color:var(--ink)}
+  textarea{min-height:110px;resize:vertical}
+  .row{display:flex;gap:10px;align-items:center}
+  .row>*{flex:1}
+  .small{font-size:12px;color:var(--mute);margin:6px 0 0}
+  button{font:600 14px "Schibsted Grotesk",sans-serif;border:0;border-radius:5px;padding:10px 14px;cursor:pointer;background:var(--accent);color:#fff}
+  button.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+  button:disabled{opacity:.5;cursor:wait}
+  .stack>*+*{margin-top:12px}
+  #status{min-height:20px;color:var(--mute);font-size:13px}
+  .err{color:var(--bad)} .okc{color:var(--ok)}
+  .box{border:1px solid var(--line);border-radius:6px;padding:12px;background:#fff}
+  .box.warn{border-color:#E8C48A;background:#FFF9EF}
+  .box.bad{border-color:#F0B5AE;background:#FFF5F4}
+  .box ul{margin:6px 0 0;padding-left:18px}
+  .chg{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line)}
+  .chg:first-of-type{border-top:0}
+  .chg input{margin-top:5px}
+  .chg b{display:block;font-weight:500}
+  .chg span{color:var(--mute);font-size:13px}
+  .views{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:1250px){.views{grid-template-columns:1fr}}
+  .views h3{margin:0 0 6px;font-size:12px;color:var(--mute);font-weight:500}
+  .views img,iframe{width:100%;border:1px solid var(--line);background:#fff;display:block}
+  iframe{height:620px}
+  pre{margin:0;max-height:260px;overflow:auto;background:#101B26;color:#D7E3EF;padding:12px;border-radius:5px;font:12px/1.5 "JetBrains Mono",monospace;white-space:pre-wrap;word-break:break-all}
+  select{border:1px solid var(--line);border-radius:5px;padding:8px 10px;font:13px "Schibsted Grotesk",sans-serif;background:#fff;color:var(--ink);flex:none}
+  .prov{display:flex;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:13px}
+  .prov:first-child{border-top:0}
+  .prov .nm{flex:1;min-width:0}
+  .prov .nm b{display:block;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .prov .nm span{color:var(--mute);font-size:12px}
+  .tag{display:inline-block;background:var(--accent);color:#fff;border-radius:3px;padding:0 6px;font-size:11px;margin-left:6px}
+  .tag.cd{background:var(--warn)}
+  .icon{padding:3px 8px;font-size:12px;background:#fff;color:var(--ink);border:1px solid var(--line)}
+  .chk{display:flex;gap:8px;align-items:center;font-size:13px}
+  .chk input{width:auto}
+  .hide{display:none}
+</style>
+</head>
+<body>
+<header>
+  <h1>Table CSS Matcher</h1>
+  <p>Design image + HTML upload karo. Tool same image jevu CSS add karse. Text, dynamic fields ane HTML structure change nahi thay. Structure change jaruri hoy to tamari permission mangse.</p>
+</header>
+
+<main>
+  <section>
+    <div class="panel stack">
+      <h2>AI providers (API keys)</h2>
+      <div id="provList"></div>
+      <div class="row"><select id="pvType"><option value="gemini">Gemini</option><option value="mistral">Mistral</option><option value="anthropic">Anthropic</option></select><input type="password" id="pvKey" placeholder="API key" autocomplete="off"></div>
+      <div class="row"><input type="text" id="pvModel" placeholder="Model (optional)"><input type="text" id="pvLabel" placeholder="Naam (optional)"></div>
+      <button id="pvAdd" class="ghost">+ Key add karo</button>
+      <label class="chk"><input type="checkbox" id="autoSw" checked> Limit puri thay to bijo AI par auto-switch (task jya hato tya thi aagal)</label>
+      <input type="password" id="pw" placeholder="Access password (jo Vercel ma ACCESS_PASSWORD set karyo hoy)" autocomplete="off">
+      <p class="small">Upar wali pehli enabled key = primary. ▲▼ thi order badlo. Keys fakt aa browser ma save thay chhe ane request sathe tamara j server par jay chhe.</p>
+    </div>
+
+    <div class="panel stack">
+      <h2>1. Design image</h2>
+      <label class="drop" id="imgDrop">
+        <span id="imgLabel">Image choose karo (PNG / JPG) ke ahi drop karo</span>
+        <input type="file" id="imgFile" accept="image/*">
+        <img id="imgPrev" class="hide" alt="">
+      </label>
+    </div>
+
+    <div class="panel stack">
+      <h2>2. HTML</h2>
+      <label class="drop" id="htmlDrop">
+        <span id="htmlLabel">HTML file choose karo (.html / .htm / .txt)</span>
+        <input type="file" id="htmlFile" accept=".html,.htm,.txt,text/html">
+      </label>
+      <textarea id="htmlText" placeholder="...ke ahi HTML paste karo" spellcheck="false"></textarea>
+    </div>
+
+    <div class="panel stack">
+      <h2>3. Main table width</h2>
+      <div class="row"><input type="number" id="width" value="780" min="100" max="5000"><span>px</span></div>
+      <p class="small">Body margin 0 / padding 0 hamesha. Main table = aa width. Andar na badha elements = % width.</p>
+      <h2 style="margin-top:14px">Extra notes (optional)</h2>
+      <input type="text" id="notes" placeholder="e.g. header colour dark blue, font Arial">
+      <button id="go">CSS generate karo</button>
+      <div id="status"></div>
+    </div>
+  </section>
+
+  <section>
+    <div id="errBox" class="box bad hide"></div>
+    <div id="infoBox" class="box hide"></div>
+    <div id="warnBox" class="box warn hide"></div>
+
+    <div id="permBox" class="panel hide">
+      <h2>Permission joie chhe (HTML structure change)</h2>
+      <p class="small" style="margin-top:0">Je tick karso e j apply thase. Baki HTML jevu chhe tevu j rahese.</p>
+      <div id="permList"></div>
+      <div class="row" style="margin-top:12px">
+        <button id="applyBtn">Tick karela change apply karo</button>
+        <button id="skipBtn" class="ghost">Koi nahi, skip</button>
+      </div>
+    </div>
+
+    <div id="outPanel" class="panel hide">
+      <div class="views">
+        <div><h3>Reference image</h3><img id="refImg" alt=""></div>
+        <div><h3>Result preview</h3><iframe id="prev" sandbox="allow-same-origin"></iframe></div>
+      </div>
+      <div class="row" style="margin-top:14px;justify-content:flex-start">
+        <button id="dl" style="flex:none">Download HTML</button>
+        <button id="cp" class="ghost" style="flex:none">Copy code</button>
+      </div>
+      <div style="margin-top:12px"><pre id="code"></pre></div>
+    </div>
+  </section>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const S = { img: null, mediaType: 'image/jpeg', original: '', current: '', proposed: [] };
+
+/* ---------- image upload (downscaled so the request stays small) ---------- */
+function loadImage(file) {
+  const fr = new FileReader();
+  fr.onload = () => {
+    const im = new Image();
+    im.onload = () => {
+      const max = 1800, k = Math.min(1, max / Math.max(im.width, im.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
+      const url = c.toDataURL('image/jpeg', 0.88);
+      S.img = url.split(',')[1];
+      $('imgPrev').src = url; $('imgPrev').classList.remove('hide');
+      $('refImg').src = url;
+      $('imgLabel').textContent = file.name;
+    };
+    im.src = fr.result;
+  };
+  fr.readAsDataURL(file);
+}
+$('imgFile').onchange = (e) => e.target.files[0] && loadImage(e.target.files[0]);
+
+$('htmlFile').onchange = (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  const fr = new FileReader();
+  fr.onload = () => { $('htmlText').value = fr.result; $('htmlLabel').textContent = f.name; };
+  fr.readAsText(f);
+};
+
+['imgDrop', 'htmlDrop'].forEach((id) => {
+  const el = $(id);
+  el.addEventListener('dragover', (e) => { e.preventDefault(); el.classList.add('on'); });
+  el.addEventListener('dragleave', () => el.classList.remove('on'));
+  el.addEventListener('drop', (e) => {
+    e.preventDefault(); el.classList.remove('on');
+    const f = e.dataTransfer.files[0]; if (!f) return;
+    if (id === 'imgDrop') loadImage(f);
+    else { const fr = new FileReader(); fr.onload = () => { $('htmlText').value = fr.result; $('htmlLabel').textContent = f.name; }; fr.readAsText(f); }
+  });
+});
+
+/* ---------- api ---------- */
+async function api(body) {
+  const headers = { 'content-type': 'application/json' };
+  if ($('pw').value) headers['x-access-password'] = $('pw').value;
+  const r = await fetch('/api/convert', { method: 'POST', headers, body: JSON.stringify({ ...body, providers: activeChain() }) });
+  let d; try { d = await r.json(); } catch (e) { throw { error: `Server error (${r.status}). Image/HTML bahu moto hoi shake.` }; }
+  noteProviders(d);
+  if (!r.ok) throw d;
+  return d;
+}
+
+function busy(on, msg) {
+  ['go', 'applyBtn', 'skipBtn'].forEach((id) => $(id).disabled = on);
+  $('status').className = ''; $('status').textContent = on ? msg : '';
+}
+
+function showError(e) {
+  const b = $('errBox');
+  b.classList.remove('hide');
+  b.innerHTML = '<b></b><ul></ul>';
+  b.firstChild.textContent = e.error || 'Error';
+  (e.details || []).forEach((d) => { const li = document.createElement('li'); li.textContent = d; b.querySelector('ul').appendChild(li); });
+}
+
+function render() {
+  $('outPanel').classList.remove('hide');
+  $('prev').srcdoc = S.current;
+  $('code').textContent = S.current;
+
+  const pb = $('permBox');
+  if (S.proposed.length) {
+    pb.classList.remove('hide');
+    $('permList').innerHTML = '';
+    S.proposed.forEach((c) => {
+      const d = document.createElement('label'); d.className = 'chg';
+      d.innerHTML = '<input type="checkbox" data-id=""><div><b></b><span></span></div>';
+      d.querySelector('input').dataset.id = c.id;
+      d.querySelector('b').textContent = c.description;
+      d.querySelector('span').textContent = c.reason || '';
+      $('permList').appendChild(d);
+    });
+  } else pb.classList.add('hide');
+}
+
+function showWarnings(w) {
+  const b = $('warnBox');
+  if (!w || !w.length) { b.classList.add('hide'); return; }
+  b.classList.remove('hide');
+  b.innerHTML = '<b>Auto-check warnings (manually jovu)</b><ul></ul>';
+  w.forEach((t) => { const li = document.createElement('li'); li.textContent = t; b.querySelector('ul').appendChild(li); });
+}
+
+
+/* ---------- providers (multi key + auto switch) ---------- */
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+};
+let providers = store.get('hcm_providers', []);
+const cooldown = {}; // id -> timestamp until which we skip it
+$('autoSw').checked = store.get('hcm_auto', true);
+$('pw').value = store.get('hcm_pw', '');
+$('autoSw').onchange = () => store.set('hcm_auto', $('autoSw').checked);
+$('pw').onchange = () => store.set('hcm_pw', $('pw').value);
+
+function saveProv() { store.set('hcm_providers', providers); renderProv(); }
+
+function activeChain() {
+  let list = providers.filter((p) => p.enabled);
+  if (!$('autoSw').checked) list = list.slice(0, 1);
+  else {
+    const now = Date.now();
+    list = [...list.filter((p) => !(cooldown[p.id] > now)), ...list.filter((p) => cooldown[p.id] > now)];
+  }
+  return list.map(({ id, provider, key, model, label }) => ({ id, provider, key, model, label }));
+}
+
+function renderProv() {
+  const box = $('provList'); box.innerHTML = '';
+  const firstOn = providers.find((p) => p.enabled);
+  const now = Date.now();
+  if (!providers.length) box.innerHTML = '<p class="small" style="margin:0">Koi key nathi. Niche thi add karo.</p>';
+  providers.forEach((p, i) => {
+    const row = document.createElement('div'); row.className = 'prov';
+    row.innerHTML = '<input type="checkbox" class="chk-on" style="width:auto"><div class="nm"><b></b><span></span></div><button class="icon up">▲</button><button class="icon dn">▼</button><button class="icon rm">✕</button>';
+    row.querySelector('.chk-on').checked = p.enabled;
+    const b = row.querySelector('b'); b.textContent = p.label;
+    if (p === firstOn) { const t = document.createElement('span'); t.className = 'tag'; t.textContent = 'primary'; b.appendChild(t); }
+    if (cooldown[p.id] > now) { const t = document.createElement('span'); t.className = 'tag cd'; t.textContent = 'limit hit'; b.appendChild(t); }
+    row.querySelector('.nm span').textContent = `${p.provider} · ${p.model || 'default model'} · …${p.key.slice(-4)}`;
+    row.querySelector('.chk-on').onchange = (e) => { p.enabled = e.target.checked; saveProv(); };
+    row.querySelector('.up').onclick = () => { if (i > 0) { [providers[i - 1], providers[i]] = [providers[i], providers[i - 1]]; saveProv(); } };
+    row.querySelector('.dn').onclick = () => { if (i < providers.length - 1) { [providers[i + 1], providers[i]] = [providers[i], providers[i + 1]]; saveProv(); } };
+    row.querySelector('.rm').onclick = () => { providers = providers.filter((x) => x !== p); saveProv(); };
+    box.appendChild(row);
+  });
+}
+
+$('pvAdd').onclick = () => {
+  const key = $('pvKey').value.trim();
+  if (key.length < 9) return alert('Sacho API key paste karo.');
+  const provider = $('pvType').value;
+  const n = providers.filter((p) => p.provider === provider).length + 1;
+  providers.push({
+    id: 'k' + Date.now().toString(36), provider, key, enabled: true,
+    model: $('pvModel').value.trim(),
+    label: $('pvLabel').value.trim() || `${provider[0].toUpperCase() + provider.slice(1)} #${n}`
+  });
+  $('pvKey').value = ''; $('pvModel').value = ''; $('pvLabel').value = '';
+  saveProv();
+};
+
+// show which AI was used / which ones were skipped
+function noteProviders(d) {
+  const b = $('infoBox');
+  const log = (d && d.log) || [];
+  log.forEach((l) => { if (l.limit) cooldown[l.id] = Date.now() + 60000; });
+  renderProv();
+  if (!(d && (d.used || log.length))) { b.classList.add('hide'); return; }
+  b.classList.remove('hide');
+  b.innerHTML = '<div></div><ul></ul>';
+  b.firstChild.innerHTML = d.used ? '<b>Used:</b> ' : '<b>Koi AI na chalyo.</b>';
+  if (d.used) b.firstChild.append(`${d.used.label} (${d.used.model})`);
+  log.forEach((l) => {
+    const li = document.createElement('li');
+    li.textContent = `${l.label} skip thayu: ${l.reason}` + (l.limit ? ' (limit)' : '');
+    b.querySelector('ul').appendChild(li);
+  });
+  if (!log.length) b.querySelector('ul').remove();
+}
+renderProv();
+
+/* ---------- actions ---------- */
+$('go').onclick = async () => {
+  $('errBox').classList.add('hide'); $('warnBox').classList.add('hide');
+  const html = $('htmlText').value.trim();
+  if (!S.img) return alert('Pehla image upload karo.');
+  if (!html) return alert('HTML upload ke paste karo.');
+  S.original = html;
+  busy(true, 'Generate thai rahyu chhe... (20-60 sec lage)');
+  try {
+    const d = await api({ mode: 'convert', image: S.img, mediaType: S.mediaType, html, width: $('width').value, notes: $('notes').value });
+    S.current = d.html; S.proposed = d.proposedChanges || [];
+    showWarnings(d.warnings); render();
+    $('status').className = 'okc'; $('status').textContent = 'Ready.';
+    busy(false);
+    $('status').className = 'okc'; $('status').textContent = S.proposed.length ? 'CSS ready. Keta change mate permission joie chhe.' : 'Ready.';
+  } catch (e) { busy(false); showError(e); }
+};
+
+$('applyBtn').onclick = async () => {
+  const ids = [...document.querySelectorAll('#permList input:checked')].map((i) => i.dataset.id);
+  if (!ids.length) return alert('Koi change tick nathi karyo.');
+  const approved = S.proposed.filter((c) => ids.includes(c.id));
+  $('errBox').classList.add('hide');
+  busy(true, 'Approved change apply thai rahya chhe...');
+  try {
+    const d = await api({ mode: 'apply', image: S.img, mediaType: S.mediaType, html: S.current, width: $('width').value, notes: $('notes').value, approved });
+    S.current = d.html; S.proposed = S.proposed.filter((c) => !ids.includes(c.id));
+    showWarnings(d.warnings); render(); busy(false);
+  } catch (e) { busy(false); showError(e); }
+};
+
+$('skipBtn').onclick = () => { S.proposed = []; render(); };
+
+$('dl').onclick = () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([S.current], { type: 'text/html' }));
+  a.download = 'styled.html'; a.click();
+};
+$('cp').onclick = async () => { await navigator.clipboard.writeText(S.current); $('cp').textContent = 'Copied'; setTimeout(() => $('cp').textContent = 'Copy code', 1200); };
+</script>
+</body>
+</html>
