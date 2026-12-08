@@ -44,42 +44,7 @@ function parseOut(t) {
 }
 
 
-/* ================= providers ================= */
-const PROVIDERS = ['gemini', 'mistral', 'anthropic'];
-const KEY_ENV = { gemini: 'GEMINI_API_KEY', mistral: 'MISTRAL_API_KEY', anthropic: 'ANTHROPIC_API_KEY' };
-const DEFAULT_MODEL = {
-  gemini: process.env.GEMINI_MODEL || 'gemini-2.5-pro',
-  mistral: process.env.MISTRAL_MODEL || 'mistral-small-latest',
-  anthropic: MODEL
-};
-
-// Keys saved in Vercel env (fallback when the browser sends none)
-function envChain() {
-  const order = [(process.env.AI_PROVIDER || '').toLowerCase(), ...PROVIDERS];
-  const seen = new Set(), out = [];
-  for (const pv of order) {
-    if (!PROVIDERS.includes(pv) || seen.has(pv)) continue;
-    seen.add(pv);
-    const key = process.env[KEY_ENV[pv]];
-    if (key) out.push({ id: 'env-' + pv, provider: pv, key, model: DEFAULT_MODEL[pv], label: `${pv} (server key)` });
-  }
-  return out;
-}
-
-// Keys sent from the browser, in the user's priority order
-function userChain(list) {
-  if (!Array.isArray(list)) return [];
-  return list
-    .filter((p) => p && PROVIDERS.includes(p.provider) && typeof p.key === 'string' && p.key.trim().length > 8)
-    .slice(0, 12)
-    .map((p, i) => ({
-      id: String(p.id || `u${i}`),
-      provider: p.provider,
-      key: p.key.trim(),
-      model: (p.model || '').trim() || DEFAULT_MODEL[p.provider],
-      label: (p.label || '').trim() || `${p.provider} …${p.key.trim().slice(-4)}`
-    }));
-}
+const { buildChain, authOk } = require('../lib/config');
 
 function toGeminiContents(messages) {
   return messages.map((m) => {
@@ -161,20 +126,19 @@ module.exports = async (req, res) => {
   const started = Date.now();
   if (req.method !== 'POST') return res.status(405).json({ error: 'POST only' });
 
-  if (process.env.ACCESS_PASSWORD && req.headers['x-access-password'] !== process.env.ACCESS_PASSWORD) {
+  if (!authOk(req)) {
     return res.status(401).json({ error: 'Access password khotu ke khali chhe.' });
   }
 
-  const { mode = 'convert', image, mediaType = 'image/jpeg', html, width, notes = '', approved = [], providers } = req.body || {};
+  const { mode = 'convert', image, mediaType = 'image/jpeg', html, width, notes = '', approved = [], prefs } = req.body || {};
   const W = parseInt(width, 10);
   if (!image || !html) return res.status(400).json({ error: 'Image ane HTML banne joie.' });
   if (!(W >= 100 && W <= 5000)) return res.status(400).json({ error: 'Width 100 thi 5000 px vachche rakho.' });
   if (mode === 'apply' && !approved.length) return res.status(400).json({ error: 'Koi change approve nathi karyo.' });
 
-  const mine = userChain(providers);
-  const chain = mine.length ? mine : envChain();
+  const chain = buildChain(prefs);
   if (!chain.length) {
-    return res.status(400).json({ error: 'Koi API key nathi. Page par "AI providers" ma key add karo (ke Vercel env ma GEMINI_API_KEY vagere set karo).' });
+    return res.status(400).json({ error: 'Vercel Environment Variables ma koi API key nathi (GEMINI_API_KEY / MISTRAL_API_KEY / ANTHROPIC_API_KEY).' });
   }
 
   const imageBlock = { type: 'image', source: { type: 'base64', media_type: mediaType, data: image } };
